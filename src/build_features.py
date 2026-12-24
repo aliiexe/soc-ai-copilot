@@ -1,4 +1,5 @@
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -8,8 +9,7 @@ from event_windows import window_key
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "data/processed/normalized_events.jsonl"
-OUTPUT = ROOT / "data/processed/window_features.csv"
-EVIDENCE = ROOT / "data/processed/window_evidence.jsonl"
+OUTPUT_DIR = ROOT / "data/processed"
 
 FEATURES = [
     "total_events",
@@ -29,112 +29,125 @@ FEATURES = [
 def empty_features():
     return {name: 0 for name in FEATURES}
 
-windows = defaultdict(empty_features)
-references = defaultdict(list)
-skipped = 0
 
-with INPUT.open(encoding="utf-8") as file:
-    for line in file:
-        event = json.loads(line)
+def main():
+    parser = argparse.ArgumentParser(description="Build per-minute feature counts from normalized logs.")
+    parser.add_argument("--input", type=Path, default=INPUT)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args()
 
-        # Use the same clock source for all log types.
-        # Collector time is an approximation of event time.
-        key = window_key(event)
-        if key[2] is None:
-            skipped += 1
-            continue
+    windows = defaultdict(empty_features)
+    references = defaultdict(list)
+    skipped = 0
 
-        f = windows[key]
-        f["total_events"] += 1
+    with args.input.open(encoding="utf-8") as file:
+        for line in file:
+            event = json.loads(line)
 
-        references[key].append(event["evidence_ref"])
+            # Use the same clock source for all log types.
+            # Collector time is an approximation of event time.
+            key = window_key(event)
+            if key[2] is None:
+                skipped += 1
+                continue
 
-        event_id = str(event["event_id"])
-        source = str(
-            event.get("source_image") or ""
-        ).lower().replace("/", "\\")
+            f = windows[key]
+            f["total_events"] += 1
 
-        target = str(
-            event.get("target_image") or ""
-        ).lower().replace("/", "\\")
+            references[key].append(event["evidence_ref"])
 
-        if event_id == "10":
-            f["process_access"] += 1
+            event_id = str(event["event_id"])
+            source = str(
+                event.get("source_image") or ""
+            ).lower().replace("/", "\\")
 
-            if target.endswith("\\lsass.exe"):
-                f["lsass_access"] += 1
+            target = str(
+                event.get("target_image") or ""
+            ).lower().replace("/", "\\")
 
-                try:
-                    access = int(
-                        str(event.get("granted_access") or "0"),
-                        16
-                    )
-                except ValueError:
-                    access = 0
+            if event_id == "10":
+                f["process_access"] += 1
 
-                if access & 0x10:
-                    f["lsass_memory_read"] += 1
+                if target.endswith("\\lsass.exe"):
+                    f["lsass_access"] += 1
 
-                    if source.endswith("\\powershell.exe"):
-                        f["powershell_lsass_read"] += 1
+                    try:
+                        access = int(
+                            str(event.get("granted_access") or "0"),
+                            16
+                        )
+                    except ValueError:
+                        access = 0
 
-        if event_id == "3":
-            f["network_connections"] += 1
+                    if access & 0x10:
+                        f["lsass_memory_read"] += 1
 
-        if event_id == "4103":
-            f["powershell_4103"] += 1
+                        if source.endswith("\\powershell.exe"):
+                            f["powershell_lsass_read"] += 1
 
-        if event_id == "800":
-            f["powershell_800"] += 1
+            if event_id == "3":
+                f["network_connections"] += 1
 
-        if event_id in ("12", "13", "14"):
-            f["registry_events"] += 1
+            if event_id == "4103":
+                f["powershell_4103"] += 1
 
-        if event_id == "22":
-            f["dns_queries"] += 1
+            if event_id == "800":
+                f["powershell_800"] += 1
 
-        if event_id == "7":
-            f["image_loads"] += 1
+            if event_id in ("12", "13", "14"):
+                f["registry_events"] += 1
 
-        if event_id in ("7045", "4697"):
-            f["service_installs"] += 1
+            if event_id == "22":
+                f["dns_queries"] += 1
 
-OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+            if event_id == "7":
+                f["image_loads"] += 1
 
-with OUTPUT.open("w", newline="", encoding="utf-8") as out:
-    writer = csv.DictWriter(
-        out,
-        fieldnames=[
-            "dataset", "hostname", "window_start",
-            *FEATURES, "label"
-        ]
-    )
-    writer.writeheader()
+            if event_id in ("7045", "4697"):
+                f["service_installs"] += 1
 
-    for key in sorted(windows):
-        dataset, hostname, start = key
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    feature_path = args.output_dir / "window_features.csv"
+    evidence_path = args.output_dir / "window_evidence.jsonl"
 
-        writer.writerow({
-            "dataset": dataset,
-            "hostname": hostname,
-            "window_start": start,
-            **windows[key],
-            "label": ""
-        })
+    with feature_path.open("w", newline="", encoding="utf-8") as out:
+        writer = csv.DictWriter(
+            out,
+            fieldnames=[
+                "dataset", "hostname", "window_start",
+                *FEATURES, "label"
+            ]
+        )
+        writer.writeheader()
 
-with EVIDENCE.open("w", encoding="utf-8") as out:
-    for key in sorted(references):
-        dataset, hostname, start = key
-        out.write(json.dumps({
-            "dataset": dataset,
-            "hostname": hostname,
-            "window_start": start,
-            "evidence_refs": references[key]
-        }) + "\n")
+        for key in sorted(windows):
+            dataset, hostname, start = key
 
-print("\n=== FEATURE ENGINEERING ===")
-print("Windows created:", len(windows))
-print("Events without usable collector time:", skipped)
-print("Features per window:", len(FEATURES))
-print("Feature CSV:", OUTPUT)
-print("Evidence index:", EVIDENCE)
+            writer.writerow({
+                "dataset": dataset,
+                "hostname": hostname,
+                "window_start": start,
+                **windows[key],
+                "label": ""
+            })
+
+    with evidence_path.open("w", encoding="utf-8") as out:
+        for key in sorted(references):
+            dataset, hostname, start = key
+            out.write(json.dumps({
+                "dataset": dataset,
+                "hostname": hostname,
+                "window_start": start,
+                "evidence_refs": references[key]
+            }) + "\n")
+
+    print("\n=== FEATURE ENGINEERING ===")
+    print("Windows created:", len(windows))
+    print("Events without usable collector time:", skipped)
+    print("Features per window:", len(FEATURES))
+    print("Feature CSV:", feature_path)
+    print("Evidence index:", evidence_path)
+
+
+if __name__ == "__main__":
+    main()

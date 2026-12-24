@@ -5,8 +5,9 @@ et rapports d'investigation citant les événements d'origine.
 
 ## Prérequis
 
-Python 3.10 ou plus récent. Les scripts actuels utilisent la bibliothèque
-standard. Exécuter les commandes à la racine du projet.
+Python 3.10 ou plus récent pour le triage, Python 3.12 vérifié pour le ML.
+Le triage utilise la bibliothèque standard. Exécuter les commandes à la
+racine du projet.
 
 Les journaux OTRF sont des entrées locales. Placer les archives suivantes dans
 `data/raw/otrf/` pour reproduire les analyses :
@@ -105,4 +106,21 @@ python3 src/audit_features.py
 La normalisation traite les deux archives. Le tableau produit regroupe les
 événements par jeu de données, machine et minute de collecte. Chaque fenêtre
 conserve ses références sources dans `window_evidence.jsonl`. Les étiquettes
-restent à renseigner avant l'évaluation des modèles.
+issues de la revue sont dans `examples/reviewed_windows.csv`. Le comparateur
+les joint aux variables et écarte les fenêtres indéterminées.
+
+## Reproduire la comparaison ML
+
+Après avoir généré le corpus de cinq captures et sa file commune :
+
+```sh
+python3 src/build_features.py --input data/processed/sprint4_events.jsonl \
+  --output-dir data/processed/sprint4
+python3.12 -m venv .venv-ml
+.venv-ml/bin/python -m pip install -r requirements.txt
+.venv-ml/bin/python src/benchmark_ml.py
+```
+
+Sur macOS, XGBoost a besoin du runtime OpenMP. Le
+[rapport de comparaison](docs/ml.md) décrit le protocole, les résultats et
+la commande vérifiée avec la roue macOS utilisée pour cette exécution.

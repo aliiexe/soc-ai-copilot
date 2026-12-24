@@ -1,0 +1,4 @@
+{"EventID":4624,"Channel":"Security","Hostname":"OFFICE.example.test","@timestamp":"2026-01-03T11:45:02Z","LogonType":"2","TargetLogonId":"0x401"}
+{"EventID":1,"Channel":"Microsoft-Windows-Sysmon/Operational","Hostname":"OFFICE.example.test","@timestamp":"2026-01-03T11:45:04Z"}
+{"EventID":22,"Channel":"Microsoft-Windows-Sysmon/Operational","Hostname":"OFFICE.example.test","@timestamp":"2026-01-03T11:45:06Z"}
+{"EventID":3,"Channel":"Microsoft-Windows-Sysmon/Operational","Hostname":"OFFICE.example.test","@timestamp":"2026-01-03T11:45:09Z"}

@@ -46,28 +46,38 @@ Avec les deux archives locales, la file ordonne Mimikatz `HIGH`, PsExec
 puis l'heure de collecte pour les deux alertes `HIGH`. Les rapports
 d'investigation détaillés restent disponibles indépendamment.
 
-## Première évaluation des règles
+## Évaluation des règles
 
 Une fenêtre correspond à une minute UTC de collecte sur un hôte dans
 une capture. Le [fichier d'annotations](../examples/reviewed_windows.csv)
-contient trois fenêtres d'exemple. `investigate` indique une activité à
-remonter pour investigation, avec une référence vers l'événement examiné.
-`benign` indique ici la maintenance autorisée par construction. Les
-annotations sont conservées séparément du tableau de variables.
+documente les 26 fenêtres des deux captures OTRF et des trois exemples
+synthétiques. La revue a examiné les types d'événements, les signaux
+disponibles, le contexte des rapports et les références sources. Les
+étiquettes et leur justification restent séparées du tableau de variables.
 
-Après avoir généré les données et la file de démonstration, lancer
-`python3 src/evaluate_triage.py`. Le script vérifie que chaque référence
-annotée appartient à la fenêtre déclarée et prend la priorité la plus haute
-si une fenêtre contient plusieurs alertes. Le seuil `MEDIUM` retient
-également les alertes `HIGH`.
+- `investigate` désigne les deux fenêtres contenant le point de départ
+  documenté d'un dossier OTRF.
+- `benign` décrit trois activités autorisées par construction : maintenance
+  locale, maintenance distante et session de travail ordinaire. La
+  maintenance distante a volontairement un identifiant commun aux traces
+  de session réseau et d'installation. C'est un faux positif de la règle
+  de triage même au seuil `HIGH`.
+- `indeterminate` conserve les 21 minutes dont le rôle ou l'autorisation
+  reste indéterminé dans les journaux. Par exemple, certaines traces
+  PowerShell éclairent l'incident précédent et leur heure de collecte
+  laisse incertaine leur attribution à une action distincte.
+
+Exécuter les commandes d'évaluation du README. Le script vérifie
+l'appartenance de chaque référence à sa fenêtre. Il retient la priorité la
+plus haute par fenêtre. Le seuil `MEDIUM` inclut les alertes `HIGH`.
 
 | Seuil | Fenêtres à examiner détectées | Fenêtres bénignes remontées | Fenêtres à examiner manquées |
 | --- | --- | --- | --- |
-| `HIGH` | 2 | 0 | 0 |
-| `MEDIUM` | 2 | 1 | 0 |
+| `HIGH` | 2 | 1 | 0 |
+| `MEDIUM` | 2 | 2 | 0 |
 
-La démonstration contient 24 fenêtres, dont 3 annotées et 21 non évaluées.
-Les trois annotations illustrent le fonctionnement du script sur les cas
-déjà étudiés. Une mesure de performance demande des fenêtres annotées
-plus variées, notamment des activités bénignes réelles et des cas limites,
-avec une évaluation indépendante de la mise au point des règles.
+Les résultats portent sur cinq fenêtres qualifiées. Les 21 fenêtres
+indéterminées sont exclues des scores. Ce corpus permet de vérifier la
+reproductibilité de la méthode. Une évaluation opérationnelle reste à
+faire sur davantage de captures indépendantes, dont des activités
+bénignes réelles.

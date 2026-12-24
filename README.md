@@ -77,10 +77,22 @@ de l'événement déclencheur départage les alertes de la plus ancienne à la
 plus récente. Les rapports d'investigation détaillés se génèrent avec les
 commandes des sections précédentes.
 
-Avec les trois cas et leur file de triage déjà générée, lancer
-`python3 src/evaluate_triage.py` pour comparer les seuils sur les fenêtres
-annotées. Le [protocole de démonstration](docs/demo.md#première-évaluation-des-règles)
-explique les labels et la portée de ces résultats.
+Pour évaluer les seuils, générer le corpus de cinq captures, appliquer le
+triage et exécuter le comparateur :
+
+```sh
+python3 src/normalize_logs.py \
+  --jsonl examples/benign_service_maintenance.jsonl \
+  --jsonl examples/benign_remote_maintenance.jsonl \
+  --jsonl examples/benign_workstation_session.jsonl \
+  --output data/processed/sprint4_events.jsonl
+python3 src/triage.py --input data/processed/sprint4_events.jsonl \
+  --output-dir data/reports/sprint4
+python3 src/evaluate_triage.py
+```
+
+Le [protocole de démonstration](docs/demo.md#évaluation-des-règles) explique
+la revue, les cas indéterminés et la portée des résultats.
 
 ## Préparer les données pour le triage
 

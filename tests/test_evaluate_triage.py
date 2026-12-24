@@ -21,7 +21,14 @@ class TriageEvaluationTests(unittest.TestCase):
             "collector_timestamp": "2026-01-01T09:16:04Z",
             "evidence_ref": f"{fixture.name}:5",
         }
-        queue = [{**trigger, "priority": "MEDIUM"}, {**unknown, "priority": "HIGH"}]
+        ambiguous = {
+            **unknown, "collector_timestamp": "2026-01-01T09:17:04Z",
+            "evidence_ref": f"{fixture.name}:6",
+        }
+        queue = [
+            {**trigger, "priority": "MEDIUM"}, {**unknown, "priority": "HIGH"},
+            {**ambiguous, "priority": "HIGH"},
+        ]
         with (ROOT / "examples/reviewed_windows.csv").open(encoding="utf-8", newline="") as source:
             benign = next(row for row in csv.DictReader(source) if row["dataset"] == fixture.stem)
 
@@ -29,7 +36,7 @@ class TriageEvaluationTests(unittest.TestCase):
             directory = Path(temporary)
             log = directory / "events.jsonl"
             log.write_text(
-                "".join(json.dumps(event) + "\n" for event in [*events, unknown]),
+                "".join(json.dumps(event) + "\n" for event in [*events, unknown, ambiguous]),
                 encoding="utf-8",
             )
             alerts = directory / "queue.json"
@@ -39,6 +46,10 @@ class TriageEvaluationTests(unittest.TestCase):
                 writer = csv.DictWriter(target, fieldnames=list(benign))
                 writer.writeheader()
                 writer.writerow(benign)
+                writer.writerow({
+                    **benign, "window_start": "2026-01-01T09:17:00+00:00",
+                    "label": "indeterminate", "evidence_ref": ambiguous["evidence_ref"],
+                })
             result = subprocess.run(
                 [sys.executable, str(ROOT / "src/evaluate_triage.py"), "--input", str(log),
                  "--queue", str(alerts), "--annotations", str(labels)],
@@ -46,7 +57,8 @@ class TriageEvaluationTests(unittest.TestCase):
             )
 
         summary = json.loads(result.stdout)
-        self.assertEqual(summary["reviewed_windows"], 1)
+        self.assertEqual(summary["reviewed_windows"], 2)
+        self.assertEqual(summary["indeterminate_windows"], 1)
         self.assertEqual(summary["unreviewed_windows"], 1)
         self.assertEqual(summary["thresholds"]["HIGH"]["false_positives"], 0)
         self.assertEqual(summary["thresholds"]["MEDIUM"]["false_positives"], 1)

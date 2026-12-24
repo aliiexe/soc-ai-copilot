@@ -124,3 +124,13 @@ python3.12 -m venv .venv-ml
 Sur macOS, XGBoost a besoin du runtime OpenMP. Le
 [rapport de comparaison](docs/ml.md) décrit le protocole, les résultats et
 la commande vérifiée avec la roue macOS utilisée pour cette exécution.
+
+## Rechercher dans MITRE ATT&CK
+
+Le sprint S5 utilise le catalogue officiel Enterprise ATT&CK STIX 2.1,
+version 19.1. La recherche s'exécute hors ligne après téléchargement du
+catalogue. Elle accepte un identifiant ou des mots-clés. La commande
+`enrich` relie une technique candidate aux preuves de la file de triage et
+produit un rapport en français.
+
+Voir [installation, commandes et résultats S5](docs/attack.md).

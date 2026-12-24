@@ -3,6 +3,14 @@
 Prototype Python qui transforme des journaux Windows en alertes, chronologies
 et rapports d'investigation citant les événements d'origine.
 
+**Soutenance en français** — [Présentation HTML](soutenance/Presentation-SOC-AI-Copilot.html) ·
+[Rapport PDF](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
+[Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
+
+Télécharger le fichier HTML et l'ouvrir dans un navigateur. Il fonctionne
+hors ligne et propose la navigation au clavier, le plein écran et les
+notes de présentation.
+
 ## Prérequis
 
 Python 3.10 ou plus récent pour le triage, Python 3.12 vérifié pour le ML.
@@ -135,12 +143,8 @@ produit un rapport en français.
 
 Voir [installation, commandes et résultats S5](docs/attack.md).
 
-## Supports de soutenance en français
+## Sources des supports de soutenance
 
-- [Présentation PowerPoint](soutenance/Presentation-SOC-AI-Copilot.pptx)
-- [Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
-
-Le dossier de remise ZIP rassemble ces supports et les sources du projet.
-Les captures OTRF et le catalogue MITRE restent des entrées externes.
-Les commandes du README et la documentation indiquent comment les
-utiliser pour reproduire les résultats.
+- Logo officiel de l'[EMSI](https://emsi.ma/), repris dans la présentation et le rapport.
+- Police [Google Sans](https://github.com/google/fonts/tree/main/ofl/googlesans),
+  intégrée au HTML avec sa [licence SIL OFL](soutenance/assets/GoogleSans-OFL.txt).

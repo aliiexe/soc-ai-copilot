@@ -31,6 +31,21 @@ Le rapport `INC-001` apparaît dans `data/reports/` en Markdown et JSON.
 La règle signale un droit de lecture mémoire sur LSASS et le rapport conserve
 un verdict à valider.
 
+## Reproduire le cas PsExec
+
+```sh
+python3 src/normalize_logs.py
+python3 src/investigate_services.py
+```
+
+Les rapports `service_investigations.md` et `service_investigations.json`
+apparaissent dans `data/reports/`. La règle rapproche les installations des
+journaux Sécurité et Système et recherche une session réseau associée.
+Voir le [dossier d'analyse PsExec](docs/psexec.md) pour les critères et les
+références sources.
+
+Tests de corrélation : `python3 -m unittest discover -s tests -v`.
+
 ## Préparer les données pour le triage
 
 ```sh

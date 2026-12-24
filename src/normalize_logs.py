@@ -47,7 +47,7 @@ def normalize_utc(value):
 
 
 def normalize(event, archive, filename, line):
-    return {
+    normalized = {
         # Data provenance
         "dataset": archive.stem,
         "evidence_ref": (
@@ -113,6 +113,17 @@ def normalize(event, archive, filename, line):
         # No automatic malicious/benign label
         "label": None
     }
+
+    event_id = normalized["event_id"]
+    if event_id in {"4697", "7045"}:
+        normalized["service_name"] = get_field(event, "ServiceName")
+    if event_id == "4697":
+        normalized["subject_logon_id"] = get_field(event, "SubjectLogonId")
+    if event_id == "4624":
+        normalized["target_logon_id"] = get_field(event, "TargetLogonId")
+        normalized["logon_type"] = get_field(event, "LogonType")
+
+    return normalized
 
 
 def main():

@@ -1,6 +1,8 @@
 import unittest
+from pathlib import Path
 
 from src.investigate_services import investigate
+from src.normalize_logs import iter_events
 
 
 def record(event_id, second, reference, **fields):
@@ -47,3 +49,12 @@ class ServiceInvestigationTests(unittest.TestCase):
 
     def test_event_id_from_unrelated_channel_is_ignored(self):
         self.assertEqual(investigate([{**self.system, "channel": "Application"}]), [])
+
+    def test_benign_fixture_does_not_promote_an_unrelated_network_logon(self):
+        fixture = Path(__file__).resolve().parents[1] / "examples/benign_service_maintenance.jsonl"
+        case, = investigate(iter_events(fixture))
+        self.assertEqual(case["priority"], "MEDIUM")
+        self.assertEqual(
+            [item["evidence_ref"] for item in case["evidence"]],
+            [f"{fixture.name}:3", f"{fixture.name}:4"],
+        )

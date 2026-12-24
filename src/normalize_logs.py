@@ -1,9 +1,11 @@
 
+import argparse
 import json
 from pathlib import Path
 from zipfile import ZipFile
 from collections import Counter
 from datetime import datetime, timezone
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data/raw/otrf"
@@ -46,13 +48,12 @@ def normalize_utc(value):
         return None
 
 
-def normalize(event, archive, filename, line):
+def normalize(event, source, member, line):
+    reference = f"{source.name}/{member}" if member else source.name
     normalized = {
         # Data provenance
-        "dataset": archive.stem,
-        "evidence_ref": (
-            f"{archive.name}/{filename}:{line}"
-        ),
+        "dataset": source.stem,
+        "evidence_ref": f"{reference}:{line}",
 
         # Event identity
         "event_id": str(
@@ -126,53 +127,62 @@ def normalize(event, archive, filename, line):
     return normalized
 
 
+def iter_events(source):
+    if source.suffix != ".zip":
+        with source.open("rb") as stream:
+            yield from read_lines(stream, source, None)
+        return
+
+    with ZipFile(source) as zipped:
+        for member in zipped.namelist():
+            if member.endswith((".json", ".jsonl")):
+                with zipped.open(member) as stream:
+                    yield from read_lines(stream, source, member)
+
+
+def read_lines(stream, source, member):
+    for line_no, line in enumerate(stream, 1):
+        if line.strip():
+            event = json.loads(line)
+            if isinstance(event, dict):
+                yield normalize(event, source, member, line_no)
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Normalize Windows JSONL logs.")
+    parser.add_argument(
+        "--jsonl", action="append", type=Path, default=[],
+        help="Add a standalone JSONL capture alongside the local OTRF archives.",
+    )
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    args = parser.parse_args()
+
     archives = sorted(RAW_DIR.glob("*.zip"))
+    sources = [*archives, *args.jsonl]
+    if not sources:
+        parser.error("No OTRF archives or JSONL captures found.")
+    if len({source.stem for source in sources}) != len(sources):
+        parser.error("Capture file stems must be unique.")
+    for source in sources:
+        if not source.is_file():
+            parser.error(f"Capture not found: {source}")
+        if source.resolve() == args.output.resolve():
+            parser.error("Output must be different from the capture files.")
 
-    if not archives:
-        raise SystemExit("No dataset archives found.")
-
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
 
     totals = Counter()
     event_types = Counter()
 
-    with OUTPUT.open("w", encoding="utf-8") as out:
-        for archive in archives:
-            with ZipFile(archive) as zipped:
-                for filename in zipped.namelist():
-                    if not filename.endswith(
-                        (".json", ".jsonl")
-                    ):
-                        continue
-
-                    with zipped.open(filename) as source:
-                        for line_no, line in enumerate(
-                            source, 1
-                        ):
-                            if not line.strip():
-                                continue
-
-                            event = json.loads(line)
-
-                            if not isinstance(event, dict):
-                                continue
-
-                            normalized = normalize(
-                                event,
-                                archive,
-                                filename,
-                                line_no
-                            )
-
-                            out.write(
-                                json.dumps(normalized) + "\n"
-                            )
-
-                            totals[archive.stem] += 1
-                            event_types[
-                                normalized["event_id"]
-                            ] += 1
+    with TemporaryDirectory(dir=args.output.parent) as temporary:
+        pending = Path(temporary) / args.output.name
+        with pending.open("w", encoding="utf-8") as out:
+            for source in sources:
+                for event in iter_events(source):
+                    out.write(json.dumps(event) + "\n")
+                    totals[event["dataset"]] += 1
+                    event_types[event["event_id"]] += 1
+        pending.replace(args.output)
 
     print("\n=== DATASET NORMALIZATION ===")
 
@@ -186,7 +196,7 @@ def main():
     for event_id, count in event_types.most_common(10):
         print(f"{event_id}: {count}")
 
-    print("\nOutput:", OUTPUT)
+    print("\nOutput:", args.output)
 
 
 if __name__ == "__main__":

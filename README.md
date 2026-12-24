@@ -46,6 +46,19 @@ références sources.
 
 Tests de corrélation : `python3 -m unittest discover -s tests -v`.
 
+## Comparer avec une activité bénigne
+
+```sh
+python3 src/normalize_logs.py --jsonl examples/benign_service_maintenance.jsonl \
+  --output data/processed/demo_events.jsonl
+python3 src/investigate_services.py --input data/processed/demo_events.jsonl \
+  --output-dir data/reports/demo
+```
+
+Le fichier synthétique versionné fonctionne seul si les archives OTRF sont
+absentes. Si elles sont présentes, la commande ajoute le cas bénin aux
+captures locales. Voir [le déroulé de la démonstration](docs/demo.md).
+
 ## Préparer les données pour le triage
 
 ```sh

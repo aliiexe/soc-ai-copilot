@@ -1,0 +1,4 @@
+{"EventID":4624,"Channel":"Security","Hostname":"MAINTENANCE.example.test","@timestamp":"2026-01-01T09:15:01Z","LogonType":"2","TargetLogonId":"0x101"}
+{"EventID":4624,"Channel":"Security","Hostname":"MAINTENANCE.example.test","@timestamp":"2026-01-01T09:15:02Z","LogonType":"3","TargetLogonId":"0x202"}
+{"EventID":4697,"Channel":"Security","Hostname":"MAINTENANCE.example.test","@timestamp":"2026-01-01T09:15:04Z","ServiceName":"ApprovedMaintenance","SubjectLogonId":"0x101"}
+{"EventID":7045,"Channel":"System","Hostname":"MAINTENANCE.example.test","@timestamp":"2026-01-01T09:15:05Z","ServiceName":"ApprovedMaintenance"}

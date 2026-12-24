@@ -4,7 +4,7 @@ Prototype Python qui transforme des journaux Windows en alertes, chronologies
 et rapports d'investigation citant les événements d'origine.
 
 **Soutenance en français** — [Présentation HTML](soutenance/Presentation-SOC-AI-Copilot.html) ·
-[Rapport PDF](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
+[Rapport expérimental PDF, 11 pages](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
 [Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
 
 Télécharger le fichier HTML et l'ouvrir dans un navigateur. Il fonctionne

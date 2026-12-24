@@ -1,0 +1,45 @@
+# SOC-AI Copilot
+
+Prototype Python qui transforme des journaux Windows en alertes, chronologies
+et rapports d'investigation citant les événements d'origine.
+
+## Prérequis
+
+Python 3.10 ou plus récent. Les scripts actuels utilisent la bibliothèque
+standard. Exécuter les commandes à la racine du projet.
+
+Les journaux OTRF sont des entrées locales. Placer les archives suivantes dans
+`data/raw/otrf/` pour reproduire les analyses :
+
+- `empire_mimikatz_logonpasswords.zip`
+- `empire_psexec_dcerpc_tcp_svcctl.zip`
+
+Les captures et les résultats générés restent locaux. Le fichier
+`.gitignore` les exclut de l'historique Git.
+
+## Reproduire le cas Mimikatz
+
+```sh
+python3 src/detect_lsass.py
+python3 src/correlate.py
+python3 src/enrich_incident.py
+python3 src/extract_ps_indicators.py
+python3 src/generate_report.py
+```
+
+Le rapport `INC-001` apparaît dans `data/reports/` en Markdown et JSON.
+La règle signale un droit de lecture mémoire sur LSASS et le rapport conserve
+un verdict à valider.
+
+## Préparer les données pour le triage
+
+```sh
+python3 src/normalize_logs.py
+python3 src/build_features.py
+python3 src/audit_features.py
+```
+
+La normalisation traite les deux archives. Le tableau produit regroupe les
+événements par jeu de données, machine et minute de collecte. Chaque fenêtre
+conserve ses références sources dans `window_evidence.jsonl`. Les étiquettes
+restent à renseigner avant l'évaluation des modèles.

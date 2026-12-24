@@ -134,3 +134,13 @@ catalogue. Elle accepte un identifiant ou des mots-clés. La commande
 produit un rapport en français.
 
 Voir [installation, commandes et résultats S5](docs/attack.md).
+
+## Supports de soutenance en français
+
+- [Présentation PowerPoint](soutenance/Presentation-SOC-AI-Copilot.pptx)
+- [Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
+
+Le dossier de remise ZIP rassemble ces supports et les sources du projet.
+Les captures OTRF et le catalogue MITRE restent des entrées externes.
+Les commandes du README et la documentation indiquent comment les
+utiliser pour reproduire les résultats.

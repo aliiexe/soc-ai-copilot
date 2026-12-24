@@ -77,6 +77,11 @@ de l'événement déclencheur départage les alertes de la plus ancienne à la
 plus récente. Les rapports d'investigation détaillés se génèrent avec les
 commandes des sections précédentes.
 
+Avec les trois cas et leur file de triage déjà générée, lancer
+`python3 src/evaluate_triage.py` pour comparer les seuils sur les fenêtres
+annotées. Le [protocole de démonstration](docs/demo.md#première-évaluation-des-règles)
+explique les labels et la portée de ces résultats.
+
 ## Préparer les données pour le triage
 
 ```sh

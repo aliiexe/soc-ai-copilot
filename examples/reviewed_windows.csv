@@ -1,0 +1,4 @@
+dataset,hostname,window_start,label,evidence_ref,review_note
+empire_mimikatz_logonpasswords,WORKSTATION5.theshire.local,2020-08-07T14:32:00+00:00,investigate,empire_mimikatz_logonpasswords.zip/empire_mimikatz_logonpasswords_2020-08-07103224.json:2451,Droit de lecture mémoire LSASS accordé à PowerShell dans le scénario OTRF étudié.
+empire_psexec_dcerpc_tcp_svcctl,WORKSTATION6.theshire.local,2020-09-20T16:16:00+00:00,investigate,empire_psexec_dcerpc_tcp_svcctl.zip/empire_psexec_dcerpc_tcp_svcctl_2020-09-20121608.json:1213,Installation de service rattachée à une session réseau dans le scénario OTRF étudié.
+benign_service_maintenance,MAINTENANCE.example.test,2026-01-01T09:15:00+00:00,benign,benign_service_maintenance.jsonl:3,Installation locale autorisée par construction du scénario synthétique.

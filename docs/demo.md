@@ -44,5 +44,30 @@ déclencheur.
 Avec les deux archives locales, la file ordonne Mimikatz `HIGH`, PsExec
 `HIGH` puis la maintenance `MEDIUM`. Ce classement suit la priorité,
 puis l'heure de collecte pour les deux alertes `HIGH`. Les rapports
-d'investigation détaillés restent disponibles indépendamment. Il reste à
-annoter des fenêtres variées avant de comparer les règles et les modèles ML.
+d'investigation détaillés restent disponibles indépendamment.
+
+## Première évaluation des règles
+
+Une fenêtre correspond à une minute UTC de collecte sur un hôte dans
+une capture. Le [fichier d'annotations](../examples/reviewed_windows.csv)
+contient trois fenêtres d'exemple. `investigate` indique une activité à
+remonter pour investigation, avec une référence vers l'événement examiné.
+`benign` indique ici la maintenance autorisée par construction. Les
+annotations sont conservées séparément du tableau de variables.
+
+Après avoir généré les données et la file de démonstration, lancer
+`python3 src/evaluate_triage.py`. Le script vérifie que chaque référence
+annotée appartient à la fenêtre déclarée et prend la priorité la plus haute
+si une fenêtre contient plusieurs alertes. Le seuil `MEDIUM` retient
+également les alertes `HIGH`.
+
+| Seuil | Fenêtres à examiner détectées | Fenêtres bénignes remontées | Fenêtres à examiner manquées |
+| --- | --- | --- | --- |
+| `HIGH` | 2 | 0 | 0 |
+| `MEDIUM` | 2 | 1 | 0 |
+
+La démonstration contient 24 fenêtres, dont 3 annotées et 21 non évaluées.
+Les trois annotations illustrent le fonctionnement du script sur les cas
+déjà étudiés. Une mesure de performance demande des fenêtres annotées
+plus variées, notamment des activités bénignes réelles et des cas limites,
+avec une évaluation indépendante de la mise au point des règles.

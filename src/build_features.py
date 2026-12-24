@@ -2,8 +2,9 @@
 import csv
 import json
 from pathlib import Path
-from datetime import datetime, timezone
 from collections import defaultdict
+
+from event_windows import window_key
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "data/processed/normalized_events.jsonl"
@@ -28,25 +29,6 @@ FEATURES = [
 def empty_features():
     return {name: 0 for name in FEATURES}
 
-def window_start(value):
-    if not value:
-        return None
-
-    try:
-        dt = datetime.fromisoformat(
-            value.replace("Z", "+00:00")
-        )
-        if dt.tzinfo is None:
-            return None
-
-        dt = dt.astimezone(timezone.utc)
-        return dt.replace(
-            second=0, microsecond=0
-        ).isoformat()
-
-    except ValueError:
-        return None
-
 windows = defaultdict(empty_features)
 references = defaultdict(list)
 skipped = 0
@@ -57,19 +39,10 @@ with INPUT.open(encoding="utf-8") as file:
 
         # Use the same clock source for all log types.
         # Collector time is an approximation of event time.
-        start = window_start(
-            event.get("collector_timestamp")
-        )
-
-        if start is None:
+        key = window_key(event)
+        if key[2] is None:
             skipped += 1
             continue
-
-        key = (
-            event["dataset"],
-            event.get("hostname") or "unknown",
-            start
-        )
 
         f = windows[key]
         f["total_events"] += 1

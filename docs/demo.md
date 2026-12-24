@@ -28,13 +28,21 @@ comparaison avec l'activité bénigne. Le premier rapport est dans
 `data/reports/`. La comparaison des installations de service se trouve
 dans `data/reports/demo/`.
 
+Après la normalisation de la démonstration, `python3 src/triage.py --input
+data/processed/demo_events.jsonl --output-dir data/reports/demo`
+applique les deux règles et écrit la file de revue commune. Le Markdown
+présente le motif de chaque priorité et les preuves retenues. Le JSON
+conserve aussi le jeu de données et l'heure de collecte de l'événement
+déclencheur.
+
 | Scénario | Priorité attendue | Élément à montrer |
 | --- | --- | --- |
 | OTRF Mimikatz | `HIGH` | Rapport `INC-001`, droit de lecture sur LSASS et références dans les journaux. |
 | OTRF PsExec | `HIGH` | Installation `Updater`, deux traces d'installation et une session réseau liée. |
 | Maintenance synthétique | `MEDIUM` | Installation `ApprovedMaintenance`, session réseau proche écartée du rapprochement. |
 
-Les deux règles utilisent encore des parcours distincts. Cette démonstration
-montre les preuves et les priorités obtenues. Il reste à construire une file
-commune et à annoter des fenêtres variées avant de calculer des métriques
-pour comparer les règles et les modèles ML.
+Avec les deux archives locales, la file ordonne Mimikatz `HIGH`, PsExec
+`HIGH` puis la maintenance `MEDIUM`. Ce classement suit la priorité,
+puis l'heure de collecte pour les deux alertes `HIGH`. Les rapports
+d'investigation détaillés restent disponibles indépendamment. Il reste à
+annoter des fenêtres variées avant de comparer les règles et les modèles ML.

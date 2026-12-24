@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
+from lsass_rule import RULE_ID, priority_for_access
+
 ARCHIVE = Path(
     "data/raw/otrf/empire_mimikatz_logonpasswords.zip"
 )
@@ -23,39 +25,16 @@ with ZipFile(ARCHIVE) as archive:
 
                 event = json.loads(line)
 
-                # Sysmon Event 10: Process Access
-                if str(event.get("EventID")) != "10":
-                    continue
-
-                target = str(
-                    event.get("TargetImage", "")
-                ).lower()
-
-                if not target.endswith("\\lsass.exe"):
-                    continue
-
-                # Check the PROCESS_VM_READ permission bit
-                try:
-                    access = int(
-                        str(event.get("GrantedAccess", "0")), 16
-                    )
-                except ValueError:
-                    continue
-
-                if not (access & 0x0010):
-                    continue
-
                 source = str(event.get("SourceImage", ""))
-
-                # Initial heuristic, not an ML prediction
-                priority = (
-                    "HIGH"
-                    if source.lower().endswith("\\powershell.exe")
-                    else "MEDIUM"
+                priority = priority_for_access(
+                    event.get("EventID"), source, event.get("TargetImage"),
+                    event.get("GrantedAccess")
                 )
+                if priority is None:
+                    continue
 
                 alerts.append({
-                    "rule_id": "R001-LSASS-READ",
+                    "rule_id": RULE_ID,
                     "priority": priority,
                     "status": "needs_review",
                     "timestamp": event.get("UtcTime"),

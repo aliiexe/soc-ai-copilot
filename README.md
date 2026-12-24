@@ -59,6 +59,24 @@ Le fichier synthétique versionné fonctionne seul si les archives OTRF sont
 absentes. Si elles sont présentes, la commande ajoute le cas bénin aux
 captures locales. Voir [le déroulé de la démonstration](docs/demo.md).
 
+## Classer les alertes dans une file commune
+
+Après la normalisation, exécuter `python3 src/triage.py`. La commande
+applique les deux règles au même fichier normalisé et génère
+`triage_queue.md` et `triage_queue.json` dans `data/reports/`.
+Pour la démonstration sur trois cas :
+
+```sh
+python3 src/triage.py --input data/processed/demo_events.jsonl \
+  --output-dir data/reports/demo
+```
+
+La file indique la priorité, son motif et les références des preuves
+retenues par chaque règle. Au même niveau de priorité, l'heure de collecte
+de l'événement déclencheur départage les alertes de la plus ancienne à la
+plus récente. Les rapports d'investigation détaillés se génèrent avec les
+commandes des sections précédentes.
+
 ## Préparer les données pour le triage
 
 ```sh

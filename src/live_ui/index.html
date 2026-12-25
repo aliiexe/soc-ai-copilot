@@ -5,74 +5,80 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Console locale du SOC-AI Copilot">
 <link rel="stylesheet" href="/console.css">
-<title>Console SOC-AI Copilot</title>
+<title>Investigation — SOC-AI Copilot</title>
 <script defer src="/console.js"></script>
 </head>
 <body>
 <header class="masthead">
   <div class="shell masthead-inner">
-    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>SOC-AI Copilot</span></div>
-    <span class="connection" id="connection" role="status"><i></i> Connexion locale…</span>
+    <span class="wordmark">SOC-AI <span>Copilot</span></span>
+    <span class="connection" id="connection" role="status"><i></i> Connexion…</span>
   </div>
 </header>
 <main class="shell">
   <section class="workspace" aria-labelledby="title">
     <div class="workspace-header">
-      <div><h1 id="title">Console d’investigation</h1><p>Des journaux Windows aux preuves du dossier.</p></div>
+      <h1 id="title">Investigation<span aria-hidden="true">.</span></h1>
       <div class="run-actions">
-        <label class="source-label" for="source">Source</label>
-        <select id="source" aria-label="Source des journaux"><option value="">Chargement…</option></select>
-        <button id="start" class="button primary" type="button" disabled>Lancer l’analyse <span aria-hidden="true">▶</span></button>
-        <button id="stop" class="button danger" type="button" hidden>Arrêter</button>
+        <div class="source-picker" id="source-picker">
+          <button id="source-toggle" class="source-toggle" type="button" aria-expanded="false" aria-controls="source-options" disabled>
+            <span class="source-copy"><small>Source</small><span id="source-name">Chargement…</span></span>
+            <span class="chevron" aria-hidden="true"></span>
+          </button>
+          <div id="source-options" class="source-options" role="group" aria-label="Sources disponibles" hidden></div>
+        </div>
+        <button id="start" class="run-button" type="button" disabled><span id="start-label">Analyser</span><span aria-hidden="true">↗</span></button>
+        <button id="stop" class="run-button stop-button" type="button" hidden>Arrêter<span aria-hidden="true">■</span></button>
       </div>
     </div>
     <div class="run-bar">
       <span class="status-chip" id="run-status" data-tone="neutral"><i></i> En attente</span>
-      <span class="run-message" id="run-message">Choisissez une source pour commencer.</span>
-      <span class="catalog" id="catalog">Catalogue ATT&amp;CK · chargement</span>
+      <span class="run-message" id="run-message">Choisissez une source.</span>
+      <span class="catalog" id="catalog">ATT&amp;CK</span>
     </div>
     <p id="run-error" class="run-error" role="alert" hidden></p>
     <div class="metrics" aria-label="Compteurs de la session">
-      <div><span>Événements analysés</span><strong id="count-events">0</strong></div>
-      <div><span>Dossiers à examiner</span><strong id="count-alerts">0</strong></div>
+      <div><span>Événements</span><strong id="count-events">0</strong></div>
+      <div><span>Dossiers</span><strong id="count-alerts">0</strong></div>
       <div><span>Connexions Sysmon</span><strong id="count-network">0</strong></div>
       <div><span>Lignes illisibles</span><strong id="count-errors">0</strong></div>
     </div>
   </section>
   <div class="columns">
-    <div class="investigation-column">
-      <section class="panel evidence-panel" aria-labelledby="evidence-title">
-        <div class="panel-heading tree-heading">
-          <div><h2 id="evidence-title">Arbre d’enquête</h2><p>Sélectionnez une preuve pour ouvrir la trace source.</p></div>
-          <span class="tree-count" id="tree-count" aria-live="polite"></span>
-        </div>
-        <div id="case-list" class="case-list" aria-label="Dossiers à examiner"></div>
-        <div id="case-detail"></div>
-        <div class="log-detail" id="log-detail" hidden></div>
-      </section>
-    </div>
-    <section class="panel stream-panel" aria-labelledby="logs-title">
-      <div class="panel-heading">
-        <div><h2 id="logs-title">Journaux</h2><p id="stream-description">Les nouvelles lignes apparaissent ici.</p></div>
-        <button class="button subtle" id="pause" type="button" aria-pressed="false" disabled>Figer l’affichage</button>
+    <section class="evidence-panel" aria-labelledby="evidence-title">
+      <div class="panel-heading tree-heading">
+        <h2 id="evidence-title">Arbre d’enquête</h2>
+        <span class="tree-count" id="tree-count" aria-live="polite"></span>
+      </div>
+      <div id="case-list" class="case-list" role="group" aria-label="Dossiers à examiner"></div>
+      <div id="case-detail"></div>
+      <div class="log-detail" id="log-detail" hidden></div>
+    </section>
+    <section class="stream-panel" aria-labelledby="logs-title">
+      <div class="panel-heading journal-heading">
+        <div><h2 id="logs-title">Journal</h2><p id="stream-description">Aucune source active</p></div>
+        <button class="pause-button" id="pause" type="button" aria-pressed="false" disabled>Pause</button>
       </div>
       <div class="filters">
-        <label class="screen-reader" for="filter">Filtrer les journaux</label>
-        <input id="filter" type="search" placeholder="Filtrer par hôte, événement ou référence">
-        <label class="checkbox"><input id="only-links" type="checkbox"> Preuves du dossier</label>
+        <label class="search-box" for="filter">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="screen-reader">Rechercher dans le journal</span>
+          <input id="filter" type="search" placeholder="Hôte, ID ou référence" autocomplete="off">
+        </label>
+        <button class="proof-filter" id="only-links" type="button" aria-pressed="false">Preuves seules</button>
       </div>
       <div class="table-wrap" id="log-scroll" tabindex="0" aria-label="Liste des événements">
         <table>
-          <thead><tr><th scope="col">Heure UTC</th><th scope="col">ID</th><th scope="col">Événement</th><th scope="col">Hôte</th></tr></thead>
+          <thead><tr><th scope="col">UTC</th><th scope="col">ID</th><th scope="col">Événement</th><th scope="col">Hôte</th></tr></thead>
           <tbody id="logs"></tbody>
         </table>
-        <div id="log-empty" class="empty">Lancez une analyse ou suivez un fichier alimenté en direct.</div>
+        <div id="log-empty" class="empty">Aucun événement.</div>
       </div>
       <div class="stream-footer" id="stream-footer"></div>
     </section>
   </div>
   <details class="activity">
-    <summary>Journal du pipeline</summary>
+    <summary>Activité du pipeline <span aria-hidden="true"></span></summary>
     <ul id="activity-list"></ul>
   </details>
 </main>

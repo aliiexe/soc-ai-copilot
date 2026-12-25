@@ -1,7 +1,10 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
-const source = byId("source");
+const sourcePicker = byId("source-picker");
+const sourceToggle = byId("source-toggle");
+const sourceOptions = byId("source-options");
+const onlyLinksButton = byId("only-links");
 const start = byId("start");
 const stop = byId("stop");
 const pause = byId("pause");
@@ -42,6 +45,7 @@ let selectedEvent;
 let lastGraph = "";
 let tree;
 let lastSources = "";
+let selectedSource;
 let lastActivity = "";
 
 function element(tag, className, text) {
@@ -81,45 +85,88 @@ function syncList(container, items, key, build, update) {
 }
 
 function valueState() {
-  if (source.value === "live") return { mode: "live" };
-  if (source.value === "all") return { mode: "archive", source: "all" };
-  return { mode: "archive", source: Number(source.value) };
+  if (selectedSource === "live") return { mode: "live" };
+  return { mode: "archive", source: selectedSource === "all" ? selectedSource : Number(selectedSource) };
+}
+
+function closeSources(restoreFocus = false) {
+  if (sourceOptions.hidden) return;
+  sourceOptions.hidden = true;
+  sourceToggle.setAttribute("aria-expanded", "false");
+  if (restoreFocus) sourceToggle.focus();
+}
+
+function selectSource(option) {
+  selectedSource = option?.dataset.key;
+  byId("source-name").textContent = option?.firstElementChild.textContent || "Aucune source";
+  for (const button of sourceOptions.children) {
+    button.setAttribute("aria-pressed", String(button === option));
+  }
+}
+
+function openSources() {
+  sourceOptions.hidden = false;
+  sourceToggle.setAttribute("aria-expanded", "true");
+  (sourceOptions.querySelector('[aria-pressed="true"]') || sourceOptions.firstElementChild)?.focus();
 }
 
 function updateButtons() {
   const working = activePhases.has(state?.phase);
-  source.disabled = working || commandPending || !connected;
-  start.disabled = working || commandPending || !connected || !source.value;
+  sourceToggle.disabled = working || commandPending || !connected || !sourceOptions.childElementCount;
+  if (sourceToggle.disabled) closeSources();
+  start.disabled = working || commandPending || !connected || selectedSource === undefined;
   start.hidden = working;
-  start.firstChild.textContent = source.value === "live" ? "Suivre le journal " : "Lancer l’analyse ";
+  byId("start-label").textContent = selectedSource === "live" ? "Suivre" : "Analyser";
   stop.disabled = commandPending || !connected;
   stop.hidden = !working;
   pause.disabled = !frozenRows && !(state?.events.length);
+}
+
+function archiveLabel(filename) {
+  const known = {
+    "empire_mimikatz_logonpasswords.zip": "Capture Mimikatz",
+    "empire_psexec_dcerpc_tcp_svcctl.zip": "Capture PsExec",
+  };
+  return known[filename] || filename;
+}
+
+function makeSource(key, label, detail) {
+  const button = element("button", "source-option");
+  button.type = "button";
+  button.dataset.key = key;
+  button.append(element("span", "", label), element("small", "", detail));
+  button.addEventListener("click", () => {
+    selectSource(button);
+    closeSources(true);
+    updateButtons();
+  });
+  return button;
 }
 
 function syncSources(configuration) {
   const serialized = JSON.stringify(configuration);
   if (serialized === lastSources) return;
   lastSources = serialized;
-  const current = source.value;
-  source.replaceChildren();
+  closeSources(true);
+  const options = [];
   if (configuration.archives.length > 1) {
-    source.add(new Option("Captures historiques · toutes", "all"));
+    options.push(makeSource("all", "Toutes les captures", configuration.archives.length + " archives"));
   }
   for (const capture of configuration.archives) {
-    source.add(new Option(capture.name, capture.id));
+    const label = archiveLabel(capture.name);
+    options.push(makeSource(String(capture.id), label, label === capture.name ? "Archive" : capture.name));
   }
   if (configuration.live_source) {
-    source.add(new Option("Direct · " + configuration.live_source, "live"));
+    options.push(makeSource("live", "Collecteur en direct", configuration.live_source));
   }
-  if (!source.options.length) source.add(new Option("Aucune source configurée", ""));
-  if (Array.from(source.options).some((option) => option.value === current)) source.value = current;
-  else if (configuration.live_source) source.value = "live";
+  sourceOptions.replaceChildren(...options);
+  selectSource(options.find((option) => option.dataset.key === selectedSource)
+    || (state.mode === "live" ? options.find((option) => option.dataset.key === "live") : options[0]));
   const catalog = byId("catalog");
   catalog.dataset.available = String(configuration.catalog.available);
   catalog.textContent = configuration.catalog.available
-    ? "Catalogue local ATT&CK " + (configuration.catalog.version || "chargé")
-    : "Catalogue ATT&CK absent · triage actif";
+    ? "ATT&CK " + (configuration.catalog.version || "local")
+    : "ATT&CK indisponible";
 }
 
 function currentCase() {
@@ -140,6 +187,7 @@ function drawDetail() {
   const details = element("dl");
   for (const [label, value] of [
     ["Référence source", selectedEvent.evidence_ref],
+    ["Hôte", selectedEvent.hostname || "Indisponible"],
     [selectedEvent.time_source, selectedEvent.time || "Indisponible"],
     ...(selectedEvent.link_time
       ? [["Heure utilisée dans le dossier · " + selectedEvent.link_time_source, selectedEvent.link_time]]
@@ -164,8 +212,9 @@ function logRow(item) {
   title.append(button);
   const time = element("td", "", item.time?.slice(11, 19) || "—");
   time.title = item.time || item.time_source;
-  row.append(time, element("td", "", item.event_id), title,
-    element("td", "", item.hostname || "—"));
+  const host = element("td", "", item.hostname?.split(".")[0] || "—");
+  host.title = item.hostname || "";
+  row.append(time, element("td", "", item.event_id), title, host);
   return row;
 }
 
@@ -175,7 +224,7 @@ function drawLogs() {
   const members = cases?.members || [];
   const links = new Set(members.map((item) => item.evidence_ref));
   const term = byId("filter").value.trim().toLocaleLowerCase("fr");
-  const onlyLinks = byId("only-links").checked;
+  const onlyLinks = onlyLinksButton.getAttribute("aria-pressed") === "true";
   const recent = frozenRows || state.events;
   const rows = onlyLinks ? members : recent;
   const filtered = rows.filter((item) =>
@@ -215,8 +264,8 @@ function chooseCase(item) {
 
 function drawCases() {
   if (!state.cases.length) {
-    appendEmpty(caseList, state.counts.events ? "Les deux règles n’ont remonté aucun dossier dans les lignes traitées."
-      : "Les dossiers apparaissent quand une règle correspond à une trace.");
+    appendEmpty(caseList, state.counts.events ? "Aucun dossier détecté"
+      : "Aucun dossier");
     return;
   }
   syncList(caseList, state.cases, (item) => item.anchor_ref, () => {
@@ -235,7 +284,7 @@ function drawCases() {
     const priority = button.querySelector(".priority");
     priority.classList.toggle("high", item.priority === "HIGH");
     priority.textContent = item.priority;
-    button.querySelector(".case-title").textContent = item.service_name || item.observation;
+    button.querySelector(".case-title").textContent = item.service_name || (item.rule_id === "R001-LSASS-READ" ? "Accès à LSASS" : item.observation);
     button.querySelector(".case-host").textContent = item.hostname || "Hôte non renseigné";
   });
 }
@@ -259,7 +308,11 @@ function updateTrace(button, item, anchor = false) {
   button.dataset.ref = item.evidence_ref;
   button.children[0].textContent = anchor ? "Trace de départ" : evidenceLabels[item.kind];
   button.children[1].textContent = item.summary;
-  button.children[2].textContent = item.evidence_ref;
+  const line = item.evidence_ref.match(/:(\d+)$/)?.[1];
+  const channel = item.channel?.split("-").at(-1);
+  button.children[2].textContent = line
+    ? [channel, "ligne " + line].filter(Boolean).join(" / ")
+    : item.evidence_ref;
 }
 
 function svgElement(tag) {
@@ -315,7 +368,7 @@ function drawEdges(current) {
   const vertical = getComputedStyle(map).getPropertyValue("--tree-layout").trim() === "vertical";
   const unused = new Set(edges.keys());
 
-  function connect(key, from, to, type, selected, rail) {
+  function connect(key, from, to, selected, rail) {
     const a = from.getBoundingClientRect();
     const b = to.getBoundingClientRect();
     const x1 = (vertical ? a.left + 12 : a.right) - bounds.left;
@@ -329,7 +382,6 @@ function drawEdges(current) {
     let group = edges.get(key);
     if (!group) {
       group = svgElement("g");
-      group.dataset.type = type;
       for (const layer of ["wire", "signal"]) {
         const path = svgElement("path");
         path.classList.add(layer);
@@ -350,9 +402,9 @@ function drawEdges(current) {
     const type = branch.dataset.type;
     const selected = Array.from(leaves.children).some((leaf) => leaf.dataset.ref === selectedEvent?.evidence_ref);
     family.classList.toggle("selected", selected);
-    connect("family:" + type, root, family, type, selected, root.offsetLeft - 9);
+    connect("family:" + type, root, family, selected, root.offsetLeft - 9);
     for (const leaf of leaves.children) {
-      connect(leaf.dataset.ref, family, leaf, type, leaf.dataset.ref === selectedEvent?.evidence_ref,
+      connect(leaf.dataset.ref, family, leaf, leaf.dataset.ref === selectedEvent?.evidence_ref,
         family.offsetLeft + 12);
     }
   }
@@ -406,8 +458,8 @@ function drawCase() {
     tree = null;
     count.textContent = "";
     appendEmpty(caseDetail, activePhases.has(state?.phase)
-      ? "En attente d’une trace qui déclenche une règle de triage."
-      : "Lancez une analyse pour voir les liens entre les traces.");
+      ? "Aucun dossier détecté pour le moment."
+      : "L’arbre apparaît dès qu’une règle déclenche un dossier.");
     lastGraph = "";
     return;
   }
@@ -420,7 +472,7 @@ function drawCase() {
   const graph = JSON.stringify(item);
   if (graph !== lastGraph) {
     lastGraph = graph;
-    tree.heading.textContent = item.observation;
+    tree.heading.textContent = item.service_name ? "Installation du service " + item.service_name : item.observation;
     tree.reason.textContent = item.priority_reason;
     const anchor = item.members.find((member) => member.evidence_ref === item.anchor_ref);
     updateTrace(tree.root, anchor, true);
@@ -462,7 +514,7 @@ function drawState(next) {
     selectedCase = selectedEvent = frozenRows = null;
     lastGraph = "";
     pause.setAttribute("aria-pressed", "false");
-    pause.textContent = "Figer l’affichage";
+    pause.textContent = "Pause";
   }
   state = next;
   if (!currentCase()) {
@@ -477,11 +529,14 @@ function drawState(next) {
     run.dataset.tone = tone;
     run.lastChild.textContent = " " + status;
   }
-  byId("run-message").textContent = state.message + (state.source ? " · " + state.source : "");
-  const description = state.mode === "archive" && state.configuration.archive_rate
-    ? "Événements historiques · lecture cadencée pour la revue."
-    : state.mode === "live" ? "Nouvelles lignes du collecteur · suivi continu." : "Les nouvelles lignes apparaissent ici.";
-  byId("stream-description").textContent = description + (state.last_input ? " Dernière réception " + shortTime(state.last_input) + " UTC." : "");
+  const phase = state.phase;
+  const showMessage = phase === "waiting" || phase === "error";
+  byId("run-message").textContent = showMessage ? state.message
+    : state.source ? archiveLabel(state.source) : "Choisissez une source.";
+  const description = state.mode === "archive" ? "Archives"
+    : state.mode === "live" ? "Collecteur" : "Aucune source active";
+  byId("stream-description").textContent = description
+    + (state.last_input ? " / Réception " + shortTime(state.last_input).slice(0, 8) + " UTC" : "");
   for (const [metric, count] of Object.entries(state.counts)) byId("count-" + metric).textContent = formatter.format(count);
   drawActivity();
   drawCases();
@@ -495,7 +550,7 @@ function connectionStatus(up) {
   connected = up;
   const status = byId("connection");
   status.dataset.tone = up ? "up" : "down";
-  status.lastChild.textContent = up ? " Flux local connecté" : " Flux local interrompu · reconnexion";
+  status.lastChild.textContent = up ? " Flux local connecté" : " Flux local interrompu";
   updateButtons();
 }
 
@@ -523,13 +578,40 @@ async function post(path, data) {
 
 start.addEventListener("click", () => post("/api/run", valueState()));
 stop.addEventListener("click", () => post("/api/stop", {}));
-source.addEventListener("change", updateButtons);
+sourceToggle.addEventListener("click", () => sourceOptions.hidden ? openSources() : closeSources());
+sourcePicker.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !sourceOptions.hidden) {
+    event.preventDefault();
+    closeSources(true);
+    return;
+  }
+  const directions = { ArrowUp: -1, ArrowDown: 1 };
+  if (!(event.key in directions)) return;
+  event.preventDefault();
+  if (sourceOptions.hidden) {
+    openSources();
+    return;
+  }
+  const options = Array.from(sourceOptions.children);
+  const index = options.indexOf(document.activeElement);
+  options[(index + directions[event.key] + options.length) % options.length]?.focus();
+});
+sourcePicker.addEventListener("focusout", (event) => {
+  if (!sourcePicker.contains(event.relatedTarget)) closeSources();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!sourcePicker.contains(event.target)) closeSources();
+});
 byId("filter").addEventListener("input", drawLogs);
-byId("only-links").addEventListener("change", drawLogs);
+onlyLinksButton.addEventListener("click", () => {
+  const pressed = onlyLinksButton.getAttribute("aria-pressed") === "true";
+  onlyLinksButton.setAttribute("aria-pressed", String(!pressed));
+  drawLogs();
+});
 pause.addEventListener("click", () => {
   frozenRows = frozenRows ? null : state.events;
   pause.setAttribute("aria-pressed", String(Boolean(frozenRows)));
-  pause.textContent = frozenRows ? "Reprendre l’affichage" : "Figer l’affichage";
+  pause.textContent = frozenRows ? "Reprendre" : "Pause";
   drawLogs();
 });
 const stream = new EventSource("/api/stream");

@@ -54,22 +54,25 @@ ajouter un fichier ZIP ou JSONL à la liste.
 
 ## Lire l’interface
 
-- **Journaux** affiche les traces récentes. Le filtre accepte un hôte,
-  un ID ou une référence. **Figer l’affichage** garde le tableau lisible
-  pendant que le serveur poursuit l’analyse.
+- Le menu **Source** indique les captures et le fichier configuré pour
+  le suivi en direct. Les flèches du clavier déplacent le focus dans
+  le menu. Échap referme le menu sans changer la source.
+- Le **Journal** affiche les traces récentes. La recherche accepte un hôte,
+  un ID ou une référence. **Pause** fige le journal pendant que le serveur
+  poursuit l’analyse.
 - **Dossiers à examiner** utilise les règles LSASS et service. Le dossier
   peut évoluer lorsque des preuves tardives arrivent. Une installation
   isolée peut passer de MEDIUM à HIGH si la session réseau correspondante
   arrive ensuite dans les limites de rapprochement.
 - **Arbre d’enquête** part de la trace qui a déclenché la règle. Ses
   branches « Processus », « Service » et « Réseau » apparaissent lorsqu’un
-  lien correspondant est établi. La couleur identifie le type du lien.
+  lien correspondant est établi. La couleur souligne le chemin sélectionné.
   Une arrivée anime le tracé et la preuve correspondante. Les preuves déjà
   visibles restent ouvertes à la consultation, et le mode de réduction des
   animations du système affiche les liens directement.
 - Cliquer sur une preuve souligne son chemin et ouvre sa référence,
-  son canal et ses horodatages sous l’arbre. Le filtre **Preuves du
-  dossier** la rend accessible dans les journaux même si elle a quitté
+  son canal et ses horodatages sous l’arbre. Le bouton **Preuves
+  seules** la rend accessible dans les journaux même si elle a quitté
   les dernières lignes affichées. La vue peut montrer un extrait des
   traces rapprochées.
 - **Réseau** distingue une connexion Sysmon du processus, une session

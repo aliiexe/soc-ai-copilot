@@ -4,12 +4,13 @@ Prototype Python qui transforme des journaux Windows en alertes, chronologies
 et rapports d'investigation citant les événements d'origine.
 
 **Soutenance en français** — [Présentation HTML](soutenance/Presentation-SOC-AI-Copilot.html) ·
-[Rapport expérimental PDF, 11 pages](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
+[Rapport expérimental PDF, 12 pages](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
 [Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
 
 Télécharger le fichier HTML et l'ouvrir dans un navigateur. Il fonctionne
-hors ligne et propose la navigation au clavier, le plein écran et les
-notes de présentation.
+hors ligne. Utiliser les flèches pour avancer et reculer. La touche
+`F` lance le plein écran sans commandes visibles. Les notes et le
+sommaire sont accessibles en mode normal.
 
 ## Prérequis
 
@@ -145,6 +146,6 @@ Voir [installation, commandes et résultats S5](docs/attack.md).
 
 ## Sources des supports de soutenance
 
-- Logo officiel de l'[EMSI](https://emsi.ma/), repris dans la présentation et le rapport.
+- Ancien logo de l'[EMSI](https://emsi.ma/), repris d'un support académique antérieur pour la présentation et le rapport.
 - Police [Google Sans](https://github.com/google/fonts/tree/main/ofl/googlesans),
   intégrée au HTML avec sa [licence SIL OFL](soutenance/assets/GoogleSans-OFL.txt).

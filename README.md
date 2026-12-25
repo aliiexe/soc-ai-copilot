@@ -1,16 +1,34 @@
 # SOC-AI Copilot
 
-Prototype Python qui transforme des journaux Windows en alertes, chronologies
-et rapports d'investigation citant les événements d'origine.
+Prototype Python qui classe les alertes Windows et rapproche les événements
+qui peuvent éclairer un même dossier. La console affiche ces liens au fur et
+à mesure. Les rapports renvoient aux lignes de journal d’origine.
 
 **Soutenance en français** — [Présentation HTML](soutenance/Presentation-SOC-AI-Copilot.html) ·
-[Rapport expérimental PDF, 12 pages](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
+[Rapport expérimental PDF](soutenance/Rapport-SOC-AI-Copilot.pdf) ·
 [Rapport Word](soutenance/Rapport-SOC-AI-Copilot.docx)
 
 Télécharger le fichier HTML et l'ouvrir dans un navigateur. Il fonctionne
 hors ligne. Utiliser les flèches pour avancer et reculer. La touche
 `F` lance le plein écran sans commandes visibles. Les notes et le
 sommaire sont accessibles en mode normal.
+
+## Lancer la démonstration
+
+Python 3.10 ou plus récent suffit pour la console. Depuis la racine du
+dépôt, cette commande fonctionne avec les seules données synthétiques
+fournies dans le projet.
+
+```sh
+python3 src/live_console.py --capture examples/benign_service_maintenance.jsonl \
+  --authorized-ref benign_service_maintenance.jsonl:3
+```
+
+Ouvrir [la console locale](http://127.0.0.1:8765), choisir la source et
+cliquer sur **Analyser**. Le terminal doit rester ouvert. Pour montrer
+aussi Mimikatz, PsExec et les correspondances MITRE ATT&CK, préparer les
+archives et le catalogue avant la soutenance.
+[Préparer et dérouler la démonstration](docs/live-console.md).
 
 ## Prérequis
 
@@ -68,18 +86,6 @@ python3 src/investigate_services.py --input data/processed/demo_events.jsonl \
 Le fichier synthétique versionné fonctionne seul si les archives OTRF sont
 absentes. Si elles sont présentes, la commande ajoute le cas bénin aux
 captures locales. Voir [le déroulé de la démonstration](docs/demo.md).
-
-## Ouvrir la console d’investigation
-
-```sh
-python3 src/live_console.py --live-jsonl data/live/windows.jsonl
-```
-
-Ouvrir [la console locale](http://127.0.0.1:8765). Sélectionner une capture
-OTRF pour analyser les journaux historiques, ou **Direct** pour suivre
-les lignes réellement écrites par un collecteur. La console affiche
-les nouvelles traces, les dossiers et leurs preuves pendant le traitement.
-[Collecte Windows, fonctionnement et limites](docs/live-console.md).
 
 ## Classer les alertes dans une file commune
 

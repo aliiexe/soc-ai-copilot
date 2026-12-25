@@ -1,28 +1,77 @@
 # Console d’investigation SOC
 
-## Démarrer
+## Préparer la soutenance
+
+Depuis la racine du dépôt, avec Python 3.10 ou plus récent.
 
 ```sh
-python3 src/live_console.py --live-jsonl data/live/windows.jsonl
+python3 --version
 ```
 
-Ouvrir [127.0.0.1:8765](http://127.0.0.1:8765). La console utilise
-Python et les fichiers HTML, CSS et JavaScript du dépôt. Le serveur et le
-traitement sont locaux et ne dépendent pas d’Internet. Le catalogue STIX
-est chargé depuis le disque. S’il manque, le triage reste disponible et
-l’interface indique que l’enrichissement ATT&CK est indisponible.
+Pour montrer les deux cas OTRF, télécharger une fois les archives
+[Mimikatz](https://raw.githubusercontent.com/OTRF/Security-Datasets/master/datasets/atomic/windows/credential_access/host/empire_mimikatz_logonpasswords.zip)
+et [PsExec](https://raw.githubusercontent.com/OTRF/Security-Datasets/master/datasets/atomic/windows/lateral_movement/host/empire_psexec_dcerpc_tcp_svcctl.zip).
+Garder les ZIP tels quels dans `data/raw/otrf/`. Pour afficher les
+techniques candidates, télécharger le
+[catalogue Enterprise ATT&CK 19.1](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack-19.1.json)
+dans `data/raw/mitre/` sous son nom d’origine.
+L’interface et l’analyse fonctionnent hors ligne après ces téléchargements.
+
+```sh
+python3 src/live_console.py \
+  --capture examples/benign_service_maintenance.jsonl \
+  --authorized-ref benign_service_maintenance.jsonl:3
+```
+
+Ouvrir [127.0.0.1:8765](http://127.0.0.1:8765). Garder le terminal ouvert.
+La console lit les captures et traite les lignes au clic sur **Analyser**.
+Le rejeu d’archives se fait avec un seul terminal et ne nécessite ni poste
+Windows ni collecteur. Si le port est déjà occupé, ajouter `--port 8766` et
+ouvrir [127.0.0.1:8766](http://127.0.0.1:8766).
+
+## Montrer le dossier en 45 secondes
+
+1. **Ali** sélectionne **Toutes les captures**, puis **Analyser**. Le journal
+   se remplit et les dossiers apparaissent au fur et à mesure. Une fois la
+   lecture terminée, on attend **10 378 événements et trois dossiers** avec
+   les deux ZIP OTRF et les quatre lignes synthétiques. Les deux captures
+   OTRF seules totalisent **10 374 événements**.
+2. **Yunus** sélectionne **Updater** puis active **Preuves seules**. Il
+   clique sur la session réseau de la **ligne 1209**. La branche s’illumine
+   et la référence complète de la trace s’affiche sous l’arbre. Il montre
+   aussi les traces d’installation aux lignes **1213** et **1251**.
+3. **Yunus** conclut sur ce que l’écran établit. Deux journaux enregistrent
+   l’installation. Une session réseau peut être reliée par son identifiant.
+   Le catalogue propose **T1543.003**. Le démarrage du service et son
+   autorisation restent à vérifier.
+
+S’il reste du temps, ouvrir **Accès à LSASS** et pointer la ligne **2451**,
+puis ouvrir **ApprovedMaintenance** pour montrer une alerte **MEDIUM**
+sur le cas bénin dont l’autorisation a été renseignée. La technique
+candidate n’est proposée que si les preuves et le contexte la soutiennent.
+
+### Solution de secours hors ligne
+
+Avec une copie du dépôt seule, la même commande ajoute la capture
+synthétique **benign_service_maintenance.jsonl**. La choisir dans
+**Source** et lancer **Analyser**. On attend quatre événements, un dossier
+**MEDIUM** et une trace de corroboration de l’installation. Le catalogue
+ATT&CK et les archives historiques sont facultatifs pour ce scénario.
+Si la console ne peut pas être lancée, les diapositives 8 et 9 montrent
+déjà des extraits des résultats.
 
 ### Flux direct
 
-Sur une machine Windows autorisée à lire les journaux concernés, exécuter
-le collecteur dans un deuxième terminal. Utiliser le même fichier que
-celui passé à la console :
+Ce mode sert à montrer de nouveaux événements Windows. Démarrer la console
+avec `python3 src/live_console.py --live-jsonl data/live/windows.jsonl`.
+Sur un poste Windows autorisé à lire les journaux, exécuter le collecteur
+dans un deuxième terminal. Les deux processus doivent accéder au même fichier.
 
 ```powershell
 powershell -NoProfile -File .\scripts\collect-windows.ps1 -Output data/live/windows.jsonl
 ```
 
-Dans la console, sélectionner **Direct**. À l’ouverture du suivi, la
+Dans la console, sélectionner **Collecteur en direct** puis **Suivre**. À l’ouverture du suivi, la
 console lit les lignes déjà présentes dans ce fichier et attend ensuite
 les nouveaux ajouts. Le collecteur Windows, lui, part du dernier
 événement de chaque journal et écrit les événements suivants. Il

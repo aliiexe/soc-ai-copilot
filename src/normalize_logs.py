@@ -123,6 +123,9 @@ def normalize(event, source, member, line):
     if event_id == "4624":
         normalized["target_logon_id"] = get_field(event, "TargetLogonId")
         normalized["logon_type"] = get_field(event, "LogonType")
+    if event_id == "3":
+        normalized["destination_ip"] = get_field(event, "DestinationIp")
+        normalized["destination_port"] = get_field(event, "DestinationPort")
 
     return normalized
 

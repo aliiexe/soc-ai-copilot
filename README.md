@@ -69,6 +69,18 @@ Le fichier synthétique versionné fonctionne seul si les archives OTRF sont
 absentes. Si elles sont présentes, la commande ajoute le cas bénin aux
 captures locales. Voir [le déroulé de la démonstration](docs/demo.md).
 
+## Ouvrir la console d’investigation
+
+```sh
+python3 src/live_console.py --live-jsonl data/live/windows.jsonl
+```
+
+Ouvrir [la console locale](http://127.0.0.1:8765). Sélectionner une capture
+OTRF pour analyser les journaux historiques, ou **Direct** pour suivre
+les lignes réellement écrites par un collecteur. La console affiche
+les nouvelles traces, les dossiers et leurs preuves pendant le traitement.
+[Collecte Windows, fonctionnement et limites](docs/live-console.md).
+
 ## Classer les alertes dans une file commune
 
 Après la normalisation, exécuter `python3 src/triage.py`. La commande

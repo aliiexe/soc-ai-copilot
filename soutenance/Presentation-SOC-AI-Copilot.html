@@ -406,6 +406,10 @@ h3 { font-size:2.18cqw; line-height:1.18; }
   .frame:fullscreen .stage { width:100vw; }
 }
 
+
+.presenters { display:flex; flex-wrap:wrap; gap:.45rem 1.3rem; margin-top:clamp(10px,1.85cqw,24px); font-size:clamp(14px,1.42cqw,22px); font-weight:650; }
+#noteText { white-space:pre-line; }
+
 </style>
 </head>
 <body>
@@ -427,6 +431,7 @@ h3 { font-size:2.18cqw; line-height:1.18; }
             <p class="section">Projet IA et cybersécurité</p>
             <h1 id="titre-couverture">SOC-AI Copilot</h1>
             <p class="lead">Prioriser les alertes Windows et vérifier les preuves</p>
+            <p class="presenters"><span>Ali Bourak</span><span>Yunus Tarik</span></p>
           </div>
           <div class="cover-proof">
             <strong>Un journal</strong>
@@ -438,7 +443,11 @@ h3 { font-size:2.18cqw; line-height:1.18; }
           </div>
         </div>
         <div class="folio"><span>Soutenance EMSI</span><span>01 / 11</span></div>
-        <aside class="notes"><p>Présenter la question du projet : comment passer de milliers d’événements Windows à des dossiers que l’analyste peut vérifier ? L’exposé suit ce parcours jusqu’aux résultats des sprints 1 à 5.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 20 s
+Bonjour, je suis Ali Bourak. Imaginez un analyste qui commence sa journée avec des milliers d’événements Windows. Comment peut-il savoir lesquels regarder d’abord ?
+
+Yunus Tarik · 20 s
+Bonjour, je suis Yunus Tarik. Nous vous présentons SOC-AI Copilot, notre prototype d’aide au triage. Nous allons suivre une trace depuis le journal jusqu’au dossier que l’analyste peut vérifier.</p></aside>
       </section>
 
       <section class="slide" id="introduction" data-title="Introduction" aria-labelledby="titre-introduction">
@@ -456,7 +465,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
           </article>
         </div>
         <div class="folio"><span>SOC-AI Copilot</span><span>02 / 11</span></div>
-        <aside class="notes"><p>Définir SOC. Présenter une seule ligne comme point de départ. Expliquer que les résultats suivants utilisent la capture déjà enregistrée, puis annoncer le dossier Mimikatz.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 30 s
+Regardons l’accès à LSASS, un processus Windows lié à l’authentification. Une ligne indique que PowerShell a obtenu un droit de lecture sur sa mémoire. Pour un analyste, c’est une raison de regarder le dossier en priorité. La ligne seule laisse ouverte la question de ce qui a été lu.</p></aside>
       </section>
 
       <section class="slide" id="motivation" data-title="Motivation sur le sujet" aria-labelledby="titre-motivation">
@@ -473,7 +483,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </div>
         <p class="callout"><b>Dans notre essai</b> — La maintenance distante autorisée déclenche quand même une alerte HIGH.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>03 / 11</span></div>
-        <aside class="notes"><p>Prendre l’exemple de la maintenance distante. Dans les journaux, la session réseau et l’installation partagent un identifiant. L’autorisation dépend du contexte connu par l’équipe.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 30 s
+Une activité légitime peut produire un signal similaire. Par exemple, une équipe informatique peut installer un service pendant une maintenance à distance. Nous voulons donc montrer le motif du classement et les traces qui permettent de vérifier le contexte.</p></aside>
       </section>
 
       <section class="slide" id="contexte" data-title="Contexte" aria-labelledby="titre-contexte">
@@ -485,7 +496,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </div>
         <p class="callout">LSASS est lié à l’authentification Windows. La ligne confirme le droit accordé. L’extraction d’identifiants reste à vérifier.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>04 / 11</span></div>
-        <aside class="notes"><p>Suivre les trois cartes de gauche à droite. Le terme événement décrit une observation, l’alerte indique une priorité et le dossier rassemble des preuves. Employer le mot « droit » pour éviter de conclure qu’une extraction a réussi.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 35 s [Montrer les trois blocs.]
+Un événement, c’est une ligne enregistrée par Windows. Une alerte, c’est une décision de triage qui attire l’attention sur une ligne. Un dossier rassemble les traces rapprochées et leurs références. Yunus va maintenant expliquer ce que le prototype reçoit et ce qu’il produit.</p></aside>
       </section>
 
       <section class="slide" id="objectif" data-title="Objectif" aria-labelledby="titre-objectif">
@@ -501,7 +513,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </div>
         <p class="callout">L’analyste vérifie les éléments et décide du verdict.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>05 / 11</span></div>
-        <aside class="notes"><p>Nommer les entrées et sorties concrètes. La décision finale vient de l’analyste. Le prototype actuel livre des fichiers Markdown et JSON.</p></aside>
+        <aside class="notes"><p>Yunus Tarik · 30 s
+Nous lisons des journaux Windows. Le prototype classe les alertes puis produit un dossier avec les preuves, leur ordre dans le temps et une technique ATT&amp;CK candidate lorsqu’il en trouve une. L’analyste peut revenir aux lignes originales et décider de la suite.</p></aside>
       </section>
 
       <section class="slide" id="donnees" data-title="Documents et jeux de données" aria-labelledby="titre-donnees">
@@ -513,7 +526,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </div>
         <p class="callout"><b>10 385 événements</b> regroupés en 26 fenêtres d’une minute. Cinq fenêtres ont un statut exploitable pour l’évaluation.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>06 / 11</span></div>
-        <aside class="notes"><p>Expliquer le rôle des deux sources principales : les journaux décrivent une machine, le catalogue décrit des comportements possibles. Une fenêtre est une minute pour un hôte dans une capture.</p></aside>
+        <aside class="notes"><p>Yunus Tarik · 35 s
+Nous avons deux captures historiques OTRF, Mimikatz et PsExec, et trois cas bénins synthétiques, dont une maintenance à distance. Les captures nous donnent les traces. Le catalogue MITRE ATT&amp;CK nous donne les noms et identifiants des techniques. Le recoupement entre les deux reste à expliquer à partir des preuves.</p></aside>
       </section>
 
       <section class="slide" id="methodologie" data-title="Méthodologie et pipeline" aria-labelledby="titre-methodologie">
@@ -527,7 +541,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </div>
         <p class="callout"><b>Évaluation séparée.</b> Les compteurs par minute servent à comparer les règles à Random Forest et XGBoost.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>07 / 11</span></div>
-        <aside class="notes"><p>Indiquer l’entrée et la sortie de chaque étape. Les règles produisent la file de démonstration. Le machine learning est une comparaison expérimentale distincte.</p></aside>
+        <aside class="notes"><p>Yunus Tarik · 40 s [Suivre le pipeline de gauche à droite.]
+On importe la ligne puis on normalise ses champs, par exemple l’hôte, l’heure et l’identifiant de l’événement. On garde une référence vers la ligne d’origine. Une règle attribue la priorité, puis on rapproche les traces compatibles et on recherche une technique dans le catalogue local. Ali va montrer un premier résultat.</p></aside>
       </section>
 
       <section class="slide" id="resultats" data-title="Résultats à l’écran — Mimikatz" aria-labelledby="titre-resultats">
@@ -540,7 +555,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
           </article>
         </div>
         <div class="folio"><span>SOC-AI Copilot</span><span>08 / 11</span></div>
-        <aside class="notes"><p>Partir de la première ligne de la file. Montrer le droit accordé à PowerShell, puis la ligne 2451 et la différence entre les 108 événements liés et les 9 preuves sélectionnées.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 40 s [Pointer la ligne 2451.]
+Dans la capture Mimikatz, la trace Sysmon 10 indique un accès à LSASS avec droit de lecture mémoire depuis PowerShell. Le triage donne HIGH et le catalogue propose T1003.001. Ici, le droit d’accès est observé. Une extraction d’identifiants reste à établir.</p></aside>
       </section>
 
       <section class="slide" id="resultats-attack" data-title="Résultats à l’écran — PsExec et ATT&amp;CK" aria-labelledby="titre-resultats-attack">
@@ -554,7 +570,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
           </article>
         </div>
         <div class="folio"><span>SOC-AI Copilot</span><span>09 / 11</span></div>
-        <aside class="notes"><p>Montrer les deux lignes PsExec et leur lien avec Windows Service. Rappeler que l’installation est enregistrée et que le démarrage du service reste à établir. Le même écran montre T1003.001 pour Mimikatz et le traitement des maintenances.</p></aside>
+        <aside class="notes"><p>Yunus Tarik · 40 s [Pointer les lignes 1213 et 1251.]
+Le deuxième dossier concerne le service Updater. Deux journaux Windows enregistrent son installation, et un événement de connexion peut être rapproché grâce à l’identifiant de session. Le prototype propose T1543.003. L’installation est enregistrée et le démarrage du service reste à vérifier. Ali va expliquer comment nous avons mesuré le triage.</p></aside>
       </section>
 
       <section class="slide" id="evaluation" data-title="Évaluation des résultats" aria-labelledby="titre-evaluation">
@@ -573,7 +590,8 @@ h3 { font-size:2.18cqw; line-height:1.18; }
           <div class="score-note"><h3>À retenir</h3><p>HIGH retrouve les deux cas et remonte aussi une maintenance autorisée. Cinq fenêtres donnent un résultat exploratoire.</p></div>
         </div>
         <div class="folio"><span>SOC-AI Copilot</span><span>10 / 11</span></div>
-        <aside class="notes"><p>Expliquer le F1 comme une combinaison de la précision et du rappel. Chaque essai ML laisse une capture entière de côté. Vingt et une fenêtres indéterminées restent hors du calcul.</p></aside>
+        <aside class="notes"><p>Ali Bourak · 40 s [Montrer la première ligne du tableau.]
+Le seuil HIGH retrouve les deux cas à investiguer et remonte une maintenance bénigne. Cela donne un F1 de 0,80, qui combine précision et rappel. Sur les mêmes cinq fenêtres étiquetées, Random Forest ne retrouve aucun des deux cas et XGBoost en retrouve un. C’est un essai exploratoire sur cinq fenêtres avec une séparation par capture. Yunus va terminer par l’état du prototype.</p></aside>
       </section>
 
       <section class="slide dark" id="evolution" data-title="Évolution du projet" aria-labelledby="titre-evolution">
@@ -586,7 +604,11 @@ h3 { font-size:2.18cqw; line-height:1.18; }
         </ol>
         <p class="lead closing">Ce qu’on présente aujourd’hui : une file et des dossiers dont les preuves peuvent être vérifiées.</p>
         <div class="folio"><span>SOC-AI Copilot</span><span>11 / 11</span></div>
-        <aside class="notes"><p>Conclure par ce qui est disponible : le classement, les dossiers et les références ATT&amp;CK. Présenter la génération à partir des preuves comme la prochaine étape du projet.</p></aside>
+        <aside class="notes"><p>Yunus Tarik · 35 s
+Nous avons une file d’alertes, des dossiers vérifiables et un enrichissement ATT&amp;CK. La console locale montre les traces reliées dans un arbre. L’étape suivante sera de rédiger un brouillon dont chaque affirmation cite une preuve, puis de le faire valider par l’analyste.
+
+Ali Bourak · 10 s
+Merci pour votre attention. Nous sommes prêts à répondre à vos questions.</p></aside>
       </section>
     </main>
   </div>

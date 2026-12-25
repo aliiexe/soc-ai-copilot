@@ -61,11 +61,17 @@ ajouter un fichier ZIP ou JSONL à la liste.
   peut évoluer lorsque des preuves tardives arrivent. Une installation
   isolée peut passer de MEDIUM à HIGH si la session réseau correspondante
   arrive ensuite dans les limites de rapprochement.
-- **Pourquoi ces traces sont liées** affiche le déclencheur et les liens
-  issus du même GUID de processus, du même service ou de la même session.
-  Cliquer sur une preuve montre sa référence et son horodatage. Le filtre
-  **Preuves du dossier** la rend accessible même si elle a quitté les
-  dernières lignes affichées.
+- **Arbre d’enquête** part de la trace qui a déclenché la règle. Ses
+  branches « Processus », « Service » et « Réseau » apparaissent lorsqu’un
+  lien correspondant est établi. La couleur identifie le type du lien.
+  Une arrivée anime le tracé et la preuve correspondante. Les preuves déjà
+  visibles restent ouvertes à la consultation, et le mode de réduction des
+  animations du système affiche les liens directement.
+- Cliquer sur une preuve souligne son chemin et ouvre sa référence,
+  son canal et ses horodatages sous l’arbre. Le filtre **Preuves du
+  dossier** la rend accessible dans les journaux même si elle a quitté
+  les dernières lignes affichées. La vue peut montrer un extrait des
+  traces rapprochées.
 - **Réseau** distingue une connexion Sysmon du processus, une session
   réseau liée à l’installation de service, des traces réseau présentes
   sans rapprochement, et l’absence de télémétrie de connexion reçue.

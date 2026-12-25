@@ -40,6 +40,7 @@ let frozenRows = null;
 let selectedCase;
 let selectedEvent;
 let lastGraph = "";
+let tree;
 let lastSources = "";
 let lastActivity = "";
 
@@ -239,17 +240,126 @@ function drawCases() {
   });
 }
 
-function traceButton(item, anchor) {
+const branchTypes = [
+  { key: "service", title: "Service", rule: "Même installation", kinds: ["service_installation"] },
+  { key: "process", title: "Processus", rule: "Même GUID", kinds: ["related_process"] },
+  { key: "network", title: "Réseau", rule: "", kinds: ["related_process_network", "related_network_logon"] },
+];
+
+function traceButton(anchor) {
   const button = element("button", anchor ? "trace origin" : "trace");
   button.type = "button";
-  button.dataset.ref = item.evidence_ref;
-  button.append(
-    element("b", "", anchor ? "Preuve de départ" : evidenceLabels[item.kind]),
-    element("span", "", item.summary),
-    element("small", "", item.evidence_ref),
-  );
-  button.addEventListener("click", () => chooseEvent(item));
+  button.append(element("b"), element("span"), element("small"));
+  button.addEventListener("click", () => chooseEvent(button.event));
   return button;
+}
+
+function updateTrace(button, item, anchor = false) {
+  button.event = item;
+  button.dataset.ref = item.evidence_ref;
+  button.children[0].textContent = anchor ? "Trace de départ" : evidenceLabels[item.kind];
+  button.children[1].textContent = item.summary;
+  button.children[2].textContent = item.evidence_ref;
+}
+
+function svgElement(tag) {
+  return document.createElementNS("http://www.w3.org/2000/svg", tag);
+}
+
+function createTree(key) {
+  const heading = element("h3", "case-heading");
+  const reason = element("p", "case-reason");
+  const intro = element("div", "case-intro");
+  intro.append(heading, reason);
+
+  const canvas = element("div", "tree-canvas");
+  const map = element("div", "trace-map");
+  const paths = svgElement("svg");
+  paths.classList.add("tree-paths");
+  paths.setAttribute("aria-hidden", "true");
+  const root = traceButton(true);
+  const branches = element("div", "tree-branches");
+  map.append(paths, root, branches);
+  canvas.append(map);
+
+  const findings = element("div", "findings");
+  caseDetail.replaceChildren(intro, canvas, findings);
+  const next = { key, heading, reason, map, paths, root, branches, findings, edges: new Map() };
+  next.observer = new ResizeObserver(() => drawEdges(next));
+  next.observer.observe(map);
+  return next;
+}
+
+function buildBranch(type) {
+  const section = element("section", "tree-branch");
+  section.dataset.type = type.key;
+  const family = element("div", "tree-family");
+  family.append(element("h4", "", type.title), element("p"), element("span", "family-count"));
+  section.append(family, element("div", "tree-leaves"));
+  return section;
+}
+
+function updateBranch(section, branch) {
+  const family = section.children[0];
+  family.children[1].textContent = branch.rule;
+  family.children[2].textContent = formatter.format(branch.members.length) + " "
+    + (branch.members.length === 1 ? "trace affichée" : "traces affichées");
+  syncList(section.children[1], branch.members, (item) => item.evidence_ref,
+    () => traceButton(false), (button, item) => updateTrace(button, item));
+}
+
+function drawEdges(current) {
+  if (tree !== current) return;
+  const { map, paths, root, edges, branches } = current;
+  const bounds = map.getBoundingClientRect();
+  const vertical = getComputedStyle(map).getPropertyValue("--tree-layout").trim() === "vertical";
+  const unused = new Set(edges.keys());
+
+  function connect(key, from, to, type, selected, rail) {
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    const x1 = (vertical ? a.left + 12 : a.right) - bounds.left;
+    const y1 = (vertical ? a.bottom : a.top + a.height / 2) - bounds.top;
+    const x2 = b.left - bounds.left;
+    const y2 = b.top + b.height / 2 - bounds.top;
+    const mid = (x1 + x2) / 2;
+    const d = vertical
+      ? `M ${x1} ${y1} H ${rail} V ${y2} H ${x2}`
+      : `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`;
+    let group = edges.get(key);
+    if (!group) {
+      group = svgElement("g");
+      group.dataset.type = type;
+      for (const layer of ["wire", "signal"]) {
+        const path = svgElement("path");
+        path.classList.add(layer);
+        path.setAttribute("pathLength", "1");
+        group.append(path);
+      }
+      paths.append(group);
+      edges.set(key, group);
+    }
+    unused.delete(key);
+    group.classList.toggle("selected", selected);
+    for (const path of group.children) path.setAttribute("d", d);
+  }
+
+  for (const branch of branches.querySelectorAll(".tree-branch")) {
+    const family = branch.firstElementChild;
+    const leaves = branch.lastElementChild;
+    const type = branch.dataset.type;
+    const selected = Array.from(leaves.children).some((leaf) => leaf.dataset.ref === selectedEvent?.evidence_ref);
+    family.classList.toggle("selected", selected);
+    connect("family:" + type, root, family, type, selected, root.offsetLeft - 9);
+    for (const leaf of leaves.children) {
+      connect(leaf.dataset.ref, family, leaf, type, leaf.dataset.ref === selectedEvent?.evidence_ref,
+        family.offsetLeft + 12);
+    }
+  }
+  for (const key of unused) {
+    edges.get(key).remove();
+    edges.delete(key);
+  }
 }
 
 function addFinding(list, title, description, candidate) {
@@ -267,73 +377,75 @@ function addFinding(list, title, description, candidate) {
   list.append(block);
 }
 
+function drawFindings(findings, item) {
+  findings.replaceChildren();
+  const network = networkLabels[item.network_status];
+  addFinding(findings, "Réseau", item.network_count ? formatter.format(item.network_count) + " · " + network : network);
+  for (const candidate of item.attack_candidates) {
+    addFinding(findings, "Technique candidate", candidate.rationale, candidate);
+  }
+  if (!item.attack_candidates.length) {
+    const messages = {
+      unavailable: "Le catalogue local n’est pas chargé.",
+      authorized_activity: "Une autorisation a été renseignée pour cette preuve.",
+      no_match: "Les traces prises en charge ne donnent aucune correspondance.",
+    };
+    addFinding(findings, "MITRE ATT&CK", messages[item.attack_status]);
+  }
+  addFinding(findings, "À vérifier",
+    item.rule_id === "R001-LSASS-READ"
+      ? "Lecture effective de la mémoire, extraction éventuelle et interprétation par l’analyste."
+      : "Démarrage du service, autorisation du changement et interprétation par l’analyste.");
+}
+
 function drawCase() {
   const item = currentCase();
+  const count = byId("tree-count");
   if (!item) {
-    appendEmpty(caseDetail, "La preuve de départ et les rapprochements apparaîtront ici.");
+    tree?.observer.disconnect();
+    tree = null;
+    count.textContent = "";
+    appendEmpty(caseDetail, activePhases.has(state?.phase)
+      ? "En attente d’une trace qui déclenche une règle de triage."
+      : "Lancez une analyse pour voir les liens entre les traces.");
     lastGraph = "";
     return;
   }
+  const key = state.run + ":" + item.anchor_ref;
+  if (tree?.key !== key) {
+    tree?.observer.disconnect();
+    tree = createTree(key);
+    lastGraph = "";
+  }
   const graph = JSON.stringify(item);
   if (graph !== lastGraph) {
-    const previous = new Set(Array.from(caseDetail.querySelectorAll("[data-ref]"), (node) => node.dataset.ref));
-    const showMore = caseDetail.querySelector(".more-traces")?.open || false;
     lastGraph = graph;
-    const content = element("div", "case-content");
-    content.append(element("h3", "case-heading", item.observation));
-    content.append(element("p", "case-reason", item.priority_reason));
-    const map = element("div", "trace-map");
+    tree.heading.textContent = item.observation;
+    tree.reason.textContent = item.priority_reason;
     const anchor = item.members.find((member) => member.evidence_ref === item.anchor_ref);
-    map.append(traceButton(anchor, true));
+    updateTrace(tree.root, anchor, true);
     const linked = item.members.filter((member) => member.evidence_ref !== item.anchor_ref);
-    const branches = (traces) => {
-      const branch = element("ul", "branch");
-      for (const trace of traces) {
-        const entry = element("li");
-        const node = traceButton(trace, false);
-        if (!previous.has(trace.evidence_ref)) node.classList.add("new");
-        entry.append(node);
-        branch.append(entry);
-      }
-      return branch;
-    };
-    if (linked.length) {
-      map.append(branches(linked.length > 3 ? linked.slice(0, 2) : linked));
-      if (linked.length > 3) {
-        const more = element("details", "more-traces");
-        more.open = showMore;
-        more.append(element("summary", "", "Voir " + (linked.length - 2) + " autres traces"), branches(linked.slice(2)));
-        map.append(more);
-      }
-    } else {
-      map.append(element("p", "branch-summary", "Preuve isolée à ce stade. Les prochains événements peuvent apporter du contexte."));
-    }
+    const branches = branchTypes.map((type) => {
+      const members = linked.filter((member) => type.kinds.includes(member.kind));
+      const rule = type.key === "network"
+        ? members.some((member) => member.kind === "related_network_logon") ? "Même session" : "Même GUID"
+        : type.rule;
+      return { ...type, members, rule };
+    }).filter((branch) => branch.members.length);
+    if (branches.length) syncList(tree.branches, branches, (branch) => branch.key, buildBranch, updateBranch);
+    if (!branches.length) appendEmpty(tree.branches, "Aucune autre preuve rapprochée pour le moment.");
+    count.textContent = linked.length
+      ? formatter.format(linked.length) + (linked.length === 1 ? " lien affiché" : " liens affichés")
+      : "Trace isolée";
+    drawFindings(tree.findings, item);
     if (item.related_process_count > linked.length) {
-      map.append(element("p", "branch-summary", formatter.format(item.related_process_count)
-        + " traces du processus rapprochées dans la fenêtre de corrélation. Extrait affiché."));
+      addFinding(tree.findings, "Fenêtre de corrélation",
+        formatter.format(item.related_process_count) + " traces du processus rapprochées. L’arbre affiche un extrait.");
     }
-    content.append(map);
-    const findings = element("div", "findings");
-    const network = networkLabels[item.network_status];
-    addFinding(findings, "Réseau", item.network_count ? formatter.format(item.network_count) + " · " + network : network);
-    for (const candidate of item.attack_candidates) addFinding(findings, "Technique candidate", candidate.rationale, candidate);
-    if (!item.attack_candidates.length) {
-      const messages = {
-        unavailable: "Le catalogue local n’est pas chargé.",
-        authorized_activity: "Une autorisation a été renseignée pour cette preuve.",
-        no_match: "Les traces prises en charge ne donnent aucune correspondance.",
-      };
-      addFinding(findings, "MITRE ATT&CK", messages[item.attack_status]);
-    }
-    addFinding(findings, "À vérifier",
-      item.rule_id === "R001-LSASS-READ"
-        ? "Lecture effective de la mémoire, extraction éventuelle et interprétation par l’analyste."
-        : "Démarrage du service, autorisation du changement et interprétation par l’analyste.");
-    content.append(findings);
-    caseDetail.replaceChildren(content);
   }
   caseDetail.querySelectorAll("[data-ref]").forEach((node) =>
     node.setAttribute("aria-pressed", String(node.dataset.ref === selectedEvent?.evidence_ref)));
+  drawEdges(tree);
 }
 
 function drawActivity() {

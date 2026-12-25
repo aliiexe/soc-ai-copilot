@@ -18,7 +18,7 @@
 <main class="shell">
   <section class="workspace" aria-labelledby="title">
     <div class="workspace-header">
-      <div><h1 id="title">Console d’investigation</h1><p>Suivez un événement depuis sa lecture jusqu’aux preuves d’un dossier.</p></div>
+      <div><h1 id="title">Console d’investigation</h1><p>Des journaux Windows aux preuves du dossier.</p></div>
       <div class="run-actions">
         <label class="source-label" for="source">Source</label>
         <select id="source" aria-label="Source des journaux"><option value="">Chargement…</option></select>
@@ -40,6 +40,17 @@
     </div>
   </section>
   <div class="columns">
+    <div class="investigation-column">
+      <section class="panel evidence-panel" aria-labelledby="evidence-title">
+        <div class="panel-heading tree-heading">
+          <div><h2 id="evidence-title">Arbre d’enquête</h2><p>Sélectionnez une preuve pour ouvrir la trace source.</p></div>
+          <span class="tree-count" id="tree-count" aria-live="polite"></span>
+        </div>
+        <div id="case-list" class="case-list" aria-label="Dossiers à examiner"></div>
+        <div id="case-detail"></div>
+        <div class="log-detail" id="log-detail" hidden></div>
+      </section>
+    </div>
     <section class="panel stream-panel" aria-labelledby="logs-title">
       <div class="panel-heading">
         <div><h2 id="logs-title">Journaux</h2><p id="stream-description">Les nouvelles lignes apparaissent ici.</p></div>
@@ -57,19 +68,8 @@
         </table>
         <div id="log-empty" class="empty">Lancez une analyse ou suivez un fichier alimenté en direct.</div>
       </div>
-      <div class="log-detail" id="log-detail" hidden></div>
       <div class="stream-footer" id="stream-footer"></div>
     </section>
-    <div class="investigation-column">
-      <section class="panel" aria-labelledby="cases-title">
-        <div class="panel-heading"><div><h2 id="cases-title">Dossiers à examiner</h2><p>Le triage applique les règles du projet.</p></div></div>
-        <div id="case-list" class="case-list" aria-label="Dossiers"></div>
-      </section>
-      <section class="panel evidence-panel" aria-labelledby="evidence-title">
-        <div class="panel-heading"><div><h2 id="evidence-title">Pourquoi ces traces sont liées</h2><p>Ouvrez une preuve pour voir sa référence dans les journaux.</p></div></div>
-        <div id="case-detail"></div>
-      </section>
-    </div>
   </div>
   <details class="activity">
     <summary>Journal du pipeline</summary>
